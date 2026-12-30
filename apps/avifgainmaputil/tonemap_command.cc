@@ -65,7 +65,7 @@ avifResult TonemapCommand::Run() {
       argparse_.present<avifContentLightLevelInformationBox>("--clli");
   avifContentLightLevelInformationBox clli_box =
       clli_opt.value_or(avifContentLightLevelInformationBox{});
-  bool clli_set = clli_opt.has_value();
+  const bool clli_set = clli_opt.has_value();
 
   const float headroom = argparse_.get<float>("--headroom");
   const bool tone_mapping_to_hdr = (headroom > 0.0f);
@@ -200,10 +200,11 @@ avifResult TonemapCommand::Run() {
     if (tone_mapping_to_base) {
       clli_box = image->clli;
     } else if (tone_mapping_to_alternate) {
-      clli_box = image->gainMap->image->clli;
+      clli_box = image->gainMap->altCLLI;
     }
   }
-  clli_set = (clli_box.maxCLL != 0) || (clli_box.maxPALL != 0);
+  const bool compute_clli = !clli_set && tone_mapping_to_hdr &&
+                            clli_box.maxCLL == 0 && clli_box.maxPALL == 0;
 
   ImagePtr tone_mapped(
       avifImageCreate(image->width, image->height, depth, pixel_format));
@@ -213,7 +214,6 @@ avifResult TonemapCommand::Run() {
   tone_mapped->colorPrimaries = cicp.color_primaries;
   tone_mapped->transferCharacteristics = cicp.transfer_characteristics;
   tone_mapped->matrixCoefficients = cicp.matrix_coefficients;
-  tone_mapped->clli = clli_box;
 
   avifRGBImage tone_mapped_rgb;
   RGBImageCleanup rgb_cleanup(&tone_mapped_rgb);
@@ -225,12 +225,13 @@ avifResult TonemapCommand::Run() {
   result = avifImageApplyGainMap(
       image.get(), image->gainMap, headroom, cicp.color_primaries,
       cicp.transfer_characteristics, &tone_mapped_rgb,
-      clli_set ? nullptr : &clli_box, &diag);
+      compute_clli ? &clli_box : nullptr, &diag);
   if (result != AVIF_RESULT_OK) {
     std::cout << "Failed to tone map image: " << avifResultToString(result)
               << " (" << diag.error << ")\n";
     return result;
   }
+  tone_mapped->clli = clli_box;
   result = avifImageRGBToYUV(tone_mapped.get(), &tone_mapped_rgb);
   if (result != AVIF_RESULT_OK) {
     std::cerr << "Failed to convert to YUV: " << avifResultToString(result)

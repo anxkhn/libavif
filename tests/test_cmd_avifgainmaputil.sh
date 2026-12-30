@@ -64,6 +64,17 @@ pushd ${TMP_DIR}
   grep "XMP Metadata   : Present" "${OUT_MSG}"
   grep "Exif Metadata  : Present" "${OUT_MSG}"
 
+  # Check that the alternate image's CLLI is used when tone mapping to it.
+  "${AVIFGAINMAPUTIL}" combine "${INPUT_AVIF_GAINMAP_SDR}" "${INPUT_AVIF_GAINMAP_HDR}" "${AVIF_OUTPUT}.clli.avif" \
+      -s 9 --clli-base 111,22 --clli-alternate 777,88
+  "${AVIFGAINMAPUTIL}" tonemap "${AVIF_OUTPUT}.clli.avif" "${AVIF_OUTPUT}.clli.tonemapped.avif" -s 9 --headroom 4 > "${OUT_MSG}"
+  cat "${OUT_MSG}"
+  grep "CLLI.*: 777, 88$" "${OUT_MSG}"
+  # Check that the CLLI is computed when the input has none.
+  "${AVIFGAINMAPUTIL}" tonemap "${INPUT_AVIF_GAINMAP_SDR}" "${AVIF_OUTPUT}.clli.tonemapped.avif" -s 9 --headroom 4 > "${OUT_MSG}"
+  cat "${OUT_MSG}"
+  grep "CLLI.*: [1-9]" "${OUT_MSG}"
+
   # Check that metadata can be ignored (tonemap command).
   "${AVIFGAINMAPUTIL}" tonemap "${AVIF_OUTPUT}" "${AVIF_OUTPUT}.ignored.avif" --headroom 0 --ignore-xmp --ignore-exif > "${OUT_MSG}"
   cat "${OUT_MSG}"

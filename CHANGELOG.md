@@ -27,6 +27,7 @@ The changes are relative to the previous release, unless the baseline is specifi
 * Update libyuv.cmd/LocalLibyuv.cmake: 26e56be0f (1960)
 * Update svt.cmd/svt.sh/LocalSvt.cmake: v4.2.0
 * Copy XMP/Exif in avifgainmaputil tonemap
+* Fix missing CLLI in the output of avifgainmaputil tonemap
 * Apply patch to SVT-AV1 with AVIF_CODEC_SVT=LOCAL to fix corrupted encoded
   files when SVT-AV1 is built with MSVC. See
   https://github.com/AOMediaCodec/libavif/issues/3255.
